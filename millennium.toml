@@ -1,0 +1,20 @@
+[plugin]
+id = "org.overlaychat.poc"
+name = "Overlay Chat for ChatGPT"
+version = "0.1.1"
+author = "Overlay Chat contributors"
+description = "Experimental Steam overlay shortcut to chatgpt.com"
+[backend]
+entry = "backend/main.lua"
+sources = ["backend/**/*.lua"]
+[frontend]
+entry = "frontend/index.tsx"
+[compiler]
+output_path = "org.overlaychat.poc.star"
+[patches]
+debug = true
+
+
+
+[assets]
+resources = ['ICON-LICENSE.txt']

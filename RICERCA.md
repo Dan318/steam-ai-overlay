@@ -1,0 +1,37 @@
+# Verifica tecnica del 22 dicembre 2026
+
+## Decisione
+
+La prima strada è tecnicamente plausibile. Steam ha già una finestra web singola nel contesto dell'overlay desktop. Il PoC riusa quel componente e non apre una scheda nel browser standard. I nomi minificati sono validi solo per la build esaminata. Il risultato non costituisce una conferma di compatibilità del sito o delle API native.
+
+## Percorso nei sorgenti
+
+- [Documentazione plugin](https://docs.steambrew.app/plugins/) e [PluginTemplate af0a07c](https://github.com/SteamClientHomebrew/PluginTemplate/tree/af0a07c7c90de902333ab5268e53ac1bf73bed36) mostrano il percorso TypeScript, React, Lua, TOML e Starlight. Il modello usato è quello di backend/main.lua e dell'oggetto frontend esportato con @ffi. Nessun preload web.
+- [Millennium 97b5a33, engine.rs](https://github.com/SteamClientHomebrew/Millennium/blob/97b5a3324347096cc549986c996bcf244cb57bed/src/instrumentation/loopback/src/engine.rs) seleziona per file, trova la prima regione con find ed esegue replace_all nella regione. Espande #{{self}} nel registro del plugin. Il [transpiler](https://github.com/SteamClientHomebrew/Millennium/blob/97b5a3324347096cc549986c996bcf244cb57bed/src/typescript/ttc/src/transpiler.ts) registra gli export in window.PLUGIN_LIST nel contesto condiviso. Se il modulo arriva dopo il render, il pulsante può attendere un nuovo render. La patch avviene sulla risposta JS di Steam. Nessun file Steam viene riscritto dal plugin.
+- [Extendium 550bb1c](https://github.com/BossSloth/Extendium/blob/550bb1c0b3fd7c5165677e7a226112af11a842e1/frontend/onPopupCreation.tsx#L15-L26) registra tramite index.tsx una callback del PopupManager e riconosce nomi contenenti OverlayBrowser o TabbedPopupBrowser. Dimostra l'osservazione delle finestre già create. Per crearne una separata qui si usa il ramo React di Steam. Il nome OverlayChatGPT_ seguito dall'AppID evita quel particolare controllo per sottostringa.
+- [SteamTracking, toolbar desktop](https://github.com/SteamTracking/SteamTracking/blob/45524c2117a09ec8073bfacfe829ff1e0bf41a63/ClientExtracted/steamui/ui.js#L408020-L408100) corrisponde alla struttura osservata nel bundle minificato locale. e7i itera rTabs, delega il browser a t7i e aggiunge Impostazioni. La patch inserisce un elemento prima di Impostazioni. Usa t dell'overlay come AppID, senza enumerare i processi. Non modifica il ciclo dei tab né cerca selettori CSS.
+- [Finestra singola y6](https://github.com/SteamTracking/SteamTracking/blob/45524c2117a09ec8073bfacfe829ff1e0bf41a63/ClientExtracted/steamui/ui.js#L408329-L408370) passa a W4i un nome, URL, callback e proprietà del pin. [W4i e U4i](https://github.com/SteamTracking/SteamTracking/blob/45524c2117a09ec8073bfacfe829ff1e0bf41a63/ClientExtracted/steamui/ui.js#L402630-L402785) separano il contenitore dal browser. U4i usa Valve Steam GameOverlay e può ripristinare l'ultimo URL. Qui bUseSavedSettings è falso per partire da https://chatgpt.com/ senza salvare il link della chat con quel meccanismo. Non determina la durata dei cookie. Nessuna garanzia di profilo separato. onNewTab ignora le richieste ricevute per evitare di mandarle al browser standard. Questo può impedire login federati e link. Non è un filtro delle navigazioni interne.
+- [i6](https://github.com/SteamTracking/SteamTracking/blob/45524c2117a09ec8073bfacfe829ff1e0bf41a63/ClientExtracted/steamui/ui.js#L403467-L403540) usa target_browser dell'overlay, flag Resizable e preferenze OverlayPopup_ per il nome passato. [b6](https://github.com/SteamTracking/SteamTracking/blob/45524c2117a09ec8073bfacfe829ff1e0bf41a63/ClientExtracted/steamui/ui.js#L408729-L408810) usa SetWindowPinned, SetWindowAlpha e lo store. Il PoC passa una chiave propria. Lo store salva coppie chiave/valore, ma la telemetria di Steam cerca il nome in un enum interno. Una chiave personalizzata potrebbe risultare sconosciuta. Il PoC non registra una voce nell'enum né nel gestore di visibilità delle finestre standard. L'apertura dipende dalla vita del componente della barra. Smontaggio, pin a overlay nascosto, ripristino e focus vanno provati in gioco.
+
+## Screenshot e limiti delle prove
+
+Le cinque firme sono presenti sia in [SteamTypes 050c370](https://github.com/BossSloth/SteamTypes/tree/050c370e375d51041b3d1ac2f1a4b5f005f13dd0/src/types/SteamClient) sia nell'[SDK di Millennium](https://github.com/SteamClientHomebrew/Millennium/tree/97b5a3324347096cc549986c996bcf244cb57bed/src/typescript/sdk/src/sharedjscontext/globals/steam-client), file Overlay.ts e Screenshots.ts. Riscontro nel [JS di SteamTracking](https://github.com/SteamTracking/SteamTracking/blob/45524c2117a09ec8073bfacfe829ff1e0bf41a63/ClientExtracted/steamui/ui.js), blob Git a2cf87e46860384f038dcd1b583ce19fbe0c141c
+
+| Metodo | Riscontro statico in ui.js |
+|---|---|
+| GetOverlayBrowserInfo | chiamata alla riga 212040 per le istanze overlay |
+| RegisterForOverlayActivated | registrazione alla riga 212154 |
+| GetLastScreenshotTaken | controllo di disponibilità e chiamata alle righe 73600–73607 |
+| GetLocalScreenshotPath | chiamata alla riga 274377 |
+| GetAllAppsLocalScreenshots | nessuna chiamata diretta trovata nel file. Count e Range alle righe 240531–240535 |
+
+La presenza di chiamate interne non dimostra l'accessibilità dal plugin. GameSessions.RegisterForScreenshotNotification compare alla riga 240429. Le notifiche started e written descrivono una cattura già richiesta. [ISteamScreenshots](https://partner.steamgames.com/doc/api/ISteamScreenshots) documenta TriggerScreenshot per Steamworks. La [documentazione overlay](https://partner.steamgames.com/doc/features/overlay) riguarda l'integrazione dal gioco. Non è stato identificato un equivalente affidabile per avviare una cattura live da questo frontend. Le chiamate di playback non bastano.
+
+Dopo il collaudo, provare prima una cattura manuale Steam e correlare evento, AppID, handle e percorso usando un file di prova. Prevedere una galleria locale su richiesta, scelta esplicita, anteprima e copia negli appunti prima dell'incolla manuale. Valutare Windows.Graphics.Capture solo se serve, verificando selezione finestra, inclusione dell'overlay e costi. Nessun invio, cattura, lettura appunti o scansione file nel PoC. Restano rinviati hotkey, automazione dell'overlay, galleria Windows, associazione delle conversazioni e configurazione.
+
+## Manutenzione
+
+I test simulano la sostituzione con RegExp JS, eseguono la sola toolbar con dipendenze inerti dopo controllo SHA-256 e montano il frontend con React di test. Anche rg con regex Rust ha trovato la regione sul client locale. Successivamente, in White Knuckle, sono stati verificati il caricamento di Millennium, il pulsante, la finestra CEF con sessione già autenticata e la persistenza delle dimensioni alla riapertura. Il login da zero non è stato provato. Il renderer React di test emette un avviso di deprecazione. Non ci sono timer di polling o processi esterni nel plugin. Il costo del sito aperto va misurato.
+
+A ogni aggiornamento cercare overlay_toolbar_list_view, OverlayPopupURL e usePinnedControls. Ricostruire gli scope e verificare i parametri prima di cambiare nome file, hash, regex e test. Non estendere il filtro a tutti i chunk. Se il browser fallisce, distinguere un cambio di simboli da un rifiuto del sito. WebView2 richiederebbe un host Windows e non garantisce pin, composizione o input nell'overlay. Non è stato implementato alcun fallback o aggiramento dell'autenticazione.
+
