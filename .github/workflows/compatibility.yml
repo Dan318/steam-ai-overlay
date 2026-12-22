@@ -1,0 +1,55 @@
+name: Steam overlay compatibility
+on:
+  schedule:
+    - cron: "27 7 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['maintenance/**', 'backend/**', 'frontend/**', 'tests/**', '.github/workflows/compatibility.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overlay-test-build
+          path: org.overlaychat.poc.star
+          retention-days: 7
+      - name: Fetch public UI and Millennium version
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/SteamTracking/SteamTracking/master/ClientExtracted/steamui/ui.js -OutFile tracking.js
+          $release = Invoke-RestMethod https://api.github.com/repos/SteamClientHomebrew/Millennium/releases/latest
+          "Millennium $($release.tag_name)" >> $env:GITHUB_STEP_SUMMARY
+          if ($release.tag_name.TrimStart('v') -ne '3.8.0') { Write-Output '::warning::Review Millennium version' }
+      - run: node maintenance/check.mjs tracking tracking.js
+  report:
+    needs: verify
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Report once per open incident
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          title="Review Steam overlay compatibility"
+          count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq length)
+          if [ "$count" = 0 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Check build, network and UI signatures before changing the adapter. Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
