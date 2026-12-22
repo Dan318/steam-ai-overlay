@@ -4,6 +4,10 @@
 
 ## English
 
+**[Download v0.1.1 for Windows (.star)](https://github.com/Dan318/steam-ai-overlay/releases/download/v0.1.1/org.overlaychat.poc.star)** · [Release notes](https://github.com/Dan318/steam-ai-overlay/releases/tag/v0.1.1)
+
+With Millennium installed, exit Steam completely. Copy the downloaded file to `Steam\millennium\plugins\`, start Steam, enable **Overlay Chat for ChatGPT** in Millennium and restart Steam. No build or extraction required. This unsigned experimental build targets Steam 11.34.72.15.
+
 **Overlay Chat for ChatGPT v0.1.1** opens [ChatGPT](https://chatgpt.com/) in a dedicated window inside Steam’s in-game overlay on Windows. Press **Shift+Tab** and click the ChatGPT logo next to Settings. Click it again to close the window. Closing the window may discard unsent drafts.
 
 The plugin uses Steam’s built-in browser and requires no API key. It does not read your credentials, cookies, or conversations. Steam’s browser may share your web session. Pinning the window can expose private content during gameplay.
@@ -63,6 +67,10 @@ Independent project under the [MIT license](LICENSE). No affiliation with Valve 
 ---
 
 ## Italiano
+
+**[Scarica v0.1.1 per Windows (.star)](https://github.com/Dan318/steam-ai-overlay/releases/download/v0.1.1/org.overlaychat.poc.star)** · [Note di rilascio](https://github.com/Dan318/steam-ai-overlay/releases/tag/v0.1.1)
+
+Con Millennium installato, chiudi completamente Steam. Copia il file scaricato in `Steam\millennium\plugins\`, avvia Steam, attiva **Overlay Chat for ChatGPT** in Millennium e riavvia Steam. Il file è già pronto per l’uso. Questa build sperimentale senza firma è destinata a Steam 11.34.72.15.
 
 **Overlay Chat for ChatGPT v0.1.1**
 
