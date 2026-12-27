@@ -1,3 +1,4 @@
+import { reviewed } from "./bundles.mjs";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
 import { createHash } from "node:crypto";
@@ -156,10 +157,6 @@ if (process.argv[2] === "tracking") {
     writeFileSync("candidate.lua", candidate);
   } else {
     check(fields);
-    assert.equal(
-      sha,
-      "3478474b3bea5268fa431b36c25e0413620f718a33a7a20bf860484fa3dcf737",
-      "new bundle, review candidate",
-    );
+    assert.ok(reviewed.has(sha), "new bundle, review candidate");
   }
 }

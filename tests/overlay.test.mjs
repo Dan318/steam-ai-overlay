@@ -1,3 +1,4 @@
+import { reviewed } from "../maintenance/bundles.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,10 +36,7 @@ test(
   { skip: !process.env.STEAMUI },
   () => {
     const data = readFileSync(join(process.env.STEAMUI, file));
-    assert.equal(
-      createHash("sha256").update(data).digest("hex"),
-      "3478474b3bea5268fa431b36c25e0413620f718a33a7a20bf860484fa3dcf737",
-    );
+    assert.ok(reviewed.has(createHash("sha256").update(data).digest("hex")));
     const js = data.toString();
     const matches = js.match(scope);
     assert.equal(matches?.length, 1);
@@ -161,4 +159,10 @@ test("mock host: explicit open, isolated props, close and toggle", async () => {
   await click();
   assert.equal(count(), 0);
   await act(() => view.unmount());
+});
+
+test("reviewed builds retain the baseline and reject unknown digests", () => {
+  assert.ok(reviewed.has("3478474b3bea5268fa431b36c25e0413620f718a33a7a20bf860484fa3dcf737"));
+  assert.ok(reviewed.has("507db07fded9662e992e7329aa06e4a1ae1a8d2f7c2b4ac98c5ee01831460e43"));
+  assert.ok(!reviewed.has("0".repeat(64)));
 });
